@@ -1,0 +1,12 @@
+export AWS_REGION=us-west-2
+export INSTANCES=g5.12xlarge
+export VPC_ID=vpc-037efc0893293e05f
+export SUBNET_ID=subnet-04dd7e0deaa5565c9
+export BACKUP_SUBNET=None
+export PUBLIC_SUBNET_ID=None
+export FSX_ID=None
+export FSX_MOUNTNAME=None
+export SECURITY_GROUP=sg-015ae5b7df59f3975
+export ROLE=$(aws iam get-role --role-name julie-hyperpodExecRole --query 'Role.Arn' --output text)
+export ROLENAME=julie-hyperpodExecRole
+export BUCKET=julie-hyperpod-bucket

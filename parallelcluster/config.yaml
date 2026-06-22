@@ -1,0 +1,90 @@
+# Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+# SPDX-License-Identifier: MIT-0
+#
+# ParallelCluster config for ML training workshop
+# IMDSv2 enforced (required for accounts with httpTokensEnforced)
+# Queues: CPU (m5.xlarge) and GPU (g5.12xlarge)
+
+Imds:
+  ImdsSupport: v2.0
+Image:
+  Os: ubuntu2204
+HeadNode:
+  InstanceType: m5.8xlarge
+  Networking:
+    SubnetId: ${PUBLIC_SUBNET_ID}
+    AdditionalSecurityGroups:
+      - ${SECURITY_GROUP}
+  LocalStorage:
+    RootVolume:
+      Size: 500
+      DeleteOnTermination: true
+  Iam:
+    AdditionalIamPolicies:
+      - Policy: arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      - Policy: arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess
+      - Policy: arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+      - Policy: arn:aws:iam::aws:policy/AmazonPrometheusRemoteWriteAccess
+  CustomActions:
+    OnNodeConfigured:
+      Sequence:
+        - Script: 'https://raw.githubusercontent.com/aws-samples/aws-parallelcluster-post-install-scripts/main/docker/postinstall.sh'
+        - Script: 'https://raw.githubusercontent.com/aws-samples/aws-parallelcluster-post-install-scripts/refs/heads/main/pyxis/postinstall.sh'
+  Imds:
+    Secured: true
+Scheduling:
+  Scheduler: slurm
+  SlurmSettings:
+    QueueUpdateStrategy: DRAIN
+  SlurmQueues:
+    - Name: cpu
+      CapacityType: ONDEMAND
+      Networking:
+        SubnetIds:
+          - ${PRIVATE_SUBNET_ID}
+        PlacementGroup:
+          Enabled: true
+        AdditionalSecurityGroups:
+          - ${SECURITY_GROUP}
+      ComputeSettings:
+        LocalStorage:
+          RootVolume:
+            Size: 200
+      JobExclusiveAllocation: true
+      ComputeResources:
+        - Name: cpu-nodes
+          Instances:
+            - InstanceType: m5.xlarge
+          MinCount: 0
+          MaxCount: 4
+    - Name: gpu
+      CapacityType: ONDEMAND
+      Networking:
+        SubnetIds:
+          - ${PRIVATE_SUBNET_ID}
+        PlacementGroup:
+          Enabled: true
+        AdditionalSecurityGroups:
+          - ${SECURITY_GROUP}
+      ComputeSettings:
+        LocalStorage:
+          RootVolume:
+            Size: 200
+      JobExclusiveAllocation: true
+      ComputeResources:
+        - Name: gpu-nodes
+          Instances:
+            - InstanceType: g5.12xlarge
+          MinCount: 0
+          MaxCount: 2
+SharedStorage:
+  - MountDir: /fsx
+    Name: fsx
+    StorageType: FsxLustre
+    FsxLustreSettings:
+      FileSystemId: ${FSX_ID}
+  - MountDir: /fsx-zfs
+    Name: fsx-openzfs
+    StorageType: FsxOpenZfs
+    FsxOpenZfsSettings:
+      VolumeId: ${FSXO_ID}
